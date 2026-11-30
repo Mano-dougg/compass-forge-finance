@@ -134,10 +134,7 @@ test("CVM 2024: mantém 28 empresas, escala real e filtros setoriais", () => {
   const b = importarBaseMercado(JSON.stringify(original));
   assert.equal(b.empresas.length, 28);
   assert.equal(original.excluidas.length, 7);
-  assert.equal(
-    b.centroides.reduce((s, c) => s + c.empresas!, 0),
-    28,
-  );
+  assert.equal(b.centroides.reduce((s, c) => s + c.empresas!, 0) + b.casosAtipicos!.length, 28);
   assert.ok(limitesMercado(b).receita > 900_000_000);
   const energia = importarBaseMercado(
     JSON.stringify({

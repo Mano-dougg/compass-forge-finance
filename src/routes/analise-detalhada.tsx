@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useFinance } from "@/contexts/finance-state";
 import { BaseMercadoControl } from "@/components/BaseMercadoControl";
 import { ComparativosMercado } from "@/components/ComparativosMercado";
 import { PerfilCluster } from "@/components/DiagnosticoResumo";
+import { GraficoDispersao } from "@/components/GraficosComparativos";
 import { DetalhesModeloPatrimonial } from "@/components/DetalhesModeloPatrimonial";
 import { AvisoDados, ReferenciaParesMetas } from "@/components/PlanejamentoComum";
 import { formatarReais } from "@/lib/planejamento-metas";
@@ -11,7 +12,8 @@ export const Route = createFileRoute("/analise-detalhada")({
   component: AnaliseDetalhada,
 });
 function AnaliseDetalhada() {
-  const { mercado, setMercado, mercadoCompleto, setMercadoCompleto, base, dados } = useFinance();
+  const { mercado, setMercado, mercadoCompleto, setMercadoCompleto, base, dados, diagnostico } =
+    useFinance();
   const entrada = base ?? dados;
   return (
     <>
@@ -83,13 +85,20 @@ function AnaliseDetalhada() {
         <h2 className="text-xl font-semibold">Perfis do mercado e comparação visual</h2>
         <p className="my-4 max-w-prose text-sm text-muted">
           Os grupos descrevem semelhanças nas quatro variáveis. Não há ordenação de melhor ou pior;
-          a opção C continua usando todos os pares da seleção.
+          a alternativa de mercado continua usando todos os pares da seleção.
         </p>
         {mercado?.centroides.length === 0 ? (
-          <p role="status" className="rounded-lg border border-border p-5">
-            Agrupamento indisponível: {mercado.erroClusters} As metas A e B e o orçamento manual
-            continuam disponíveis.
-          </p>
+          <div className="rounded-lg border border-border p-5">
+            <p role="status">
+              Agrupamento indisponível: {mercado.erroClusters} A comparação de orçamentos continua
+              disponível em Planejar metas.
+            </p>
+            {!!mercado.casosAtipicos?.length && entrada.patrimonio > 0 && (
+              <ClientOnly fallback={<div className="h-[320px]" />}>
+                <GraficoDispersao dados={entrada} diagnostico={diagnostico} mercado={mercado} />
+              </ClientOnly>
+            )}
+          </div>
         ) : (
           <>
             <PerfilCluster />

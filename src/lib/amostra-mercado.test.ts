@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { criarBenchmarkPadrao } from "./default-benchmark.ts";
-import { importarBaseMercado, pontosAmostra } from "./market-clusters.ts";
+import { PERFIL_ATIPICO, importarBaseMercado, pontosAmostra } from "./market-clusters.ts";
 import { diagnosticar, indicadores } from "./sad-model.ts";
 
 test("base completa plota todos os emissores elegíveis, sem reduzi-los aos três centroides", () => {
@@ -19,11 +19,17 @@ test("base completa plota todos os emissores elegíveis, sem reduzi-los aos trê
     const ind = indicadores(empresa);
     assert.equal(ponto.margem, ind.margem * 100);
     assert.equal(ponto.alavancagem, ind.alavancagem);
-    assert.equal(ponto.perfil, diagnosticar(empresa, base.centroides).perfil);
+    assert.equal(
+      ponto.perfil,
+      base.casosAtipicos!.includes(empresa.empresa)
+        ? PERFIL_ATIPICO
+        : diagnosticar(empresa, base.centroides).perfil,
+    );
     assert.ok(Number.isFinite(ponto.margem) && Number.isFinite(ponto.alavancagem));
   }
   for (const grupo of base.centroides)
     assert.equal(pontos.filter((p) => p.perfil === grupo.perfil).length, grupo.empresas);
+  assert.equal(pontos.filter((p) => p.perfil === PERFIL_ATIPICO).length, 59);
 });
 test("filtro setorial plota somente os membros selecionados e restaurar recupera a base completa", () => {
   const completa = criarBenchmarkPadrao();

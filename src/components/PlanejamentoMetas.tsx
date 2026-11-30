@@ -3,10 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { PencilLine } from "lucide-react";
 import { usePlanejamento } from "@/contexts/planejamento-state";
 import {
+  arredondarReaisInteiros,
   planejarMetas,
   simularOrcamento,
   formatarReais as formatarMoeda,
   nomeOrcamento,
+  TETO_REAIS_INTEIROS,
   type ObjetivoMetas,
 } from "@/lib/planejamento-metas";
 import { Button } from "./ui/button";
@@ -15,6 +17,12 @@ import { ValoresOrcamento } from "./PlanejamentoComum";
 
 const inputClass =
   "mt-2 h-auto w-full rounded-md border border-border bg-background px-3 py-3 text-base tabular-nums focus-visible:outline-2 focus-visible:outline-primary";
+const moedaInteira = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  maximumFractionDigits: 0,
+});
+const reaisInteiros = (valor: number) => String(arredondarReaisInteiros(valor));
 
 export function FormularioObjetivo() {
   const { entrada, planejamento, setPlanejamento, mercado } = usePlanejamento();
@@ -148,9 +156,26 @@ function FormularioOrcamentoPersonalizado() {
   const { entrada, planejamento, setPlanejamento, assinatura, manual, escolhida, erroManual } =
     usePlanejamento();
   const [campos, setCampos] = useState(() => ({
-    receita: String(planejamento.manual.receita),
-    custos: String(planejamento.manual.custos),
+    receita: reaisInteiros(planejamento.manual.receita),
+    custos: reaisInteiros(planejamento.manual.custos),
   }));
+  const [escalaDigitada, setEscalaDigitada] = useState(0);
+  const maximo = Math.min(
+    TETO_REAIS_INTEIROS,
+    Math.max(
+      1_000,
+      Math.ceil(
+        2 *
+          Math.max(
+            entrada.receita,
+            entrada.custos,
+            planejamento.manual.receita,
+            planejamento.manual.custos,
+          ),
+      ),
+      escalaDigitada,
+    ),
+  );
   const alterado = (["receita", "custos"] as const).some(
     (chave) => !campos[chave].trim() || Number(campos[chave]) !== planejamento.manual[chave],
   );
@@ -162,11 +187,9 @@ function FormularioOrcamentoPersonalizado() {
     if (
       !campos.receita.trim() ||
       !campos.custos.trim() ||
-      ![r, c].every(
-        (v) => Number.isFinite(v) && v >= 0 && Number.isSafeInteger(Math.round(v * 100)),
-      )
+      ![r, c].every((v) => Number.isInteger(v) && v >= 0 && v <= TETO_REAIS_INTEIROS)
     ) {
-      setErro("Informe receita e custos não negativos, em reais.");
+      setErro("Informe receita e custos em reais inteiros, a partir de zero.");
       return;
     }
     try {
@@ -194,22 +217,61 @@ function FormularioOrcamentoPersonalizado() {
         </p>
         <form onSubmit={simular} className="mt-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["receita", "custos"] as const).map((c) => (
-              <label key={c} htmlFor={`manual-${c}`}>
-                {c === "receita" ? "Receita anual (R$)" : "Custos anuais (R$)"}
-                <Input
-                  id={`manual-${c}`}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  value={campos[c]}
-                  onChange={(e) => setCampos((p) => ({ ...p, [c]: e.target.value }))}
-                  className={inputClass}
-                />
-              </label>
-            ))}
+            {(["receita", "custos"] as const).map((c) => {
+              const label = c === "receita" ? "Receita anual" : "Custos anuais";
+              const numero = Number(campos[c]);
+              const valor = Number.isFinite(numero)
+                ? Math.max(0, Math.min(maximo, Math.round(numero)))
+                : 0;
+              const percentual = (valor / maximo) * 100;
+              return (
+                <div key={c} className="min-w-0">
+                  <label htmlFor={`manual-${c}`}>{label} (R$)</label>
+                  <Input
+                    id={`manual-${c}`}
+                    type="number"
+                    min="0"
+                    max={TETO_REAIS_INTEIROS}
+                    step="1"
+                    inputMode="numeric"
+                    required
+                    value={campos[c]}
+                    onChange={(e) => {
+                      const { value, valueAsNumber } = e.currentTarget;
+                      if (
+                        Number.isInteger(valueAsNumber) &&
+                        valueAsNumber > maximo &&
+                        valueAsNumber <= TETO_REAIS_INTEIROS
+                      )
+                        setEscalaDigitada(valueAsNumber);
+                      setCampos((p) => ({ ...p, [c]: value }));
+                    }}
+                    className={inputClass}
+                  />
+                  <input
+                    type="range"
+                    min={0}
+                    max={maximo}
+                    step="any"
+                    value={valor}
+                    aria-label={`Ajustar ${label.toLowerCase()}`}
+                    aria-valuetext={moedaInteira.format(valor)}
+                    className="slider my-3 h-2 w-full cursor-ew-resize appearance-none rounded-full outline-none"
+                    style={{
+                      background: `linear-gradient(to right, var(--primary) ${percentual}%, var(--surface-2) ${percentual}%)`,
+                    }}
+                    onChange={(e) => {
+                      const reais = reaisInteiros(e.currentTarget.valueAsNumber);
+                      setCampos((p) => ({ ...p, [c]: reais }));
+                    }}
+                  />
+                </div>
+              );
+            })}
           </div>
+          <p className="text-xs text-muted">
+            Escala das barras de R$ 0 a {moedaInteira.format(maximo)}.
+          </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button type="submit" variant="outline">
               Simular orçamento
@@ -218,7 +280,10 @@ function FormularioOrcamentoPersonalizado() {
               type="button"
               variant="ghost"
               onClick={() =>
-                setCampos({ receita: String(entrada.receita), custos: String(entrada.custos) })
+                setCampos({
+                  receita: reaisInteiros(entrada.receita),
+                  custos: reaisInteiros(entrada.custos),
+                })
               }
             >
               Preencher com dados atuais

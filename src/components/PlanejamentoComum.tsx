@@ -116,7 +116,7 @@ export function ReferenciaParesMetas() {
       </h2>
       <p className="mt-2 max-w-prose text-sm text-muted">
         {mercado ? `${mercado.setor} · ${mercado.periodo}.` : "Sem amostra real selecionada."} A
-        opção C usa a mediana das proporções individuais de custos sobre receita.
+        alternativa de mercado usa a mediana das proporções individuais de custos sobre receita.
       </p>
       <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {[

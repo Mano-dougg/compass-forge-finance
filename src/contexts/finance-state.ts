@@ -12,10 +12,14 @@ import {
   type HipotesesPL,
 } from "@/lib/patrimonio-historico";
 
-import type { CompanyDocument } from "@/lib/company-document";
 import { criarBenchmarkPadrao } from "@/lib/default-benchmark";
-import { analisarPlanejamento, invalidarConfirmacao } from "@/lib/planejamento-metas";
-import { restaurarBenchmark } from "@/lib/benchmark-restoration";
+import {
+  analisarPlanejamento,
+  arredondarReaisInteiros,
+  invalidarConfirmacao,
+  type ObjetivoMetas,
+  type ParMetas,
+} from "@/lib/planejamento-metas";
 
 export const PASSO = 5_000_000;
 const PADRAO: EmpresaDados = {
@@ -25,15 +29,14 @@ const PADRAO: EmpresaDados = {
   investimento: 12_300_000,
 };
 
-export function useFinanceState(initial: CompanyDocument | null = null, accountName = "") {
+export function useFinanceState() {
   const [benchmarkPadrao] = useState(criarBenchmarkPadrao);
-  const [restored] = useState(() => restaurarBenchmark(initial, benchmarkPadrao));
-  const [mercado, setMercado] = useState<BaseMercado | null>(restored.selecionada);
-  const [mercadoCompleto, setMercadoCompleto] = useState<BaseMercado | null>(restored.completa);
-  const [base, setBase] = useState<EmpresaDados | null>(initial?.base ?? null);
-  const [dados, setDados] = useState<EmpresaDados>(initial?.dados ?? PADRAO);
+  const [mercado, setMercado] = useState<BaseMercado | null>(benchmarkPadrao);
+  const [mercadoCompleto, setMercadoCompleto] = useState<BaseMercado | null>(benchmarkPadrao);
+  const [base, setBase] = useState<EmpresaDados | null>(null);
+  const [dados, setDados] = useState<EmpresaDados>(PADRAO);
   const [modalAberto, setModalAberto] = useState(false);
-  const [alerta, setAlerta] = useState<string | null>(restored.aviso);
+  const [alerta, setAlerta] = useState<string | null>(null);
   const centroides = mercado?.centroides;
   const dadosEmpresa = base ?? dados;
   const tetos = useMemo(() => limitesMercado(mercado), [mercado]);
@@ -60,28 +63,27 @@ export function useFinanceState(initial: CompanyDocument | null = null, accountN
     () => (centroides?.length === 0 ? [] : recomendacoes(dadosEmpresa, diagnostico, centroides)),
     [dadosEmpresa, diagnostico, centroides],
   );
-  const [janela, setJanela] = useState(initial?.janela ?? 3);
-  const [horizonte, setHorizonte] = useState(initial?.horizonte ?? HORIZONTE_PADRAO_PATRIMONIO);
-  const [nome, setNome] = useState(initial?.nome ?? accountName);
-  const [planejamento, setPlanejamento] = useState<NonNullable<CompanyDocument["planejamento"]>>(
-    initial?.planejamento ?? {
-      objetivo: {
-        patrimonioAlvo: initial?.base
-          ? Math.round(initial.base.patrimonio * 1.5 * 100) / 100
-          : 500_000_000,
-        anos: 3,
-        distribuicaoPct: 0,
-        anoBase: 2026,
-      },
-      manual: {
-        receita: initial?.base?.receita ?? PADRAO.receita,
-        custos: initial?.base?.custos ?? PADRAO.custos,
-      },
-      escolha: null,
-      assinatura: "",
-      justificativa: "",
+  const [janela, setJanela] = useState(3);
+  const [horizonte, setHorizonte] = useState(HORIZONTE_PADRAO_PATRIMONIO);
+  const [nome, setNome] = useState("");
+  const [planejamento, setPlanejamento] = useState<{
+    objetivo: ObjetivoMetas;
+    manual: ParMetas;
+    escolha: string | null;
+    assinatura: string;
+    justificativa: string;
+  }>({
+    objetivo: {
+      patrimonioAlvo: 500_000_000,
+      anos: 3,
+      distribuicaoPct: 0,
+      anoBase: 2026,
     },
-  );
+    manual: { receita: PADRAO.receita, custos: PADRAO.custos },
+    escolha: null,
+    assinatura: "",
+    justificativa: "",
+  });
   const { patrimonio, receita, custos } = dadosEmpresa;
   const analiseMetas = useMemo(
     () =>
@@ -94,17 +96,15 @@ export function useFinanceState(initial: CompanyDocument | null = null, accountN
       ),
     [patrimonio, receita, custos, planejamento.objetivo, planejamento.manual, mercado],
   );
-  const [linhas, setLinhas] = useState(() => prepararHistoricoPL(initial?.linhas));
+  const [linhas, setLinhas] = useState(() => prepararHistoricoPL());
   useEffect(() => {
     setPlanejamento((p) => invalidarConfirmacao(p, analiseMetas.assinatura));
   }, [analiseMetas.assinatura, planejamento.assinatura]);
-  const [hipoteses, setHipoteses] = useState<Record<keyof HipotesesPL, string>>(
-    initial?.hipoteses ?? {
-      impostoPct: "0",
-      retencaoPct: "100",
-      retornoInvestimentoPct: "0",
-    },
-  );
+  const [hipoteses, setHipoteses] = useState<Record<keyof HipotesesPL, string>>({
+    impostoPct: "0",
+    retencaoPct: "100",
+    retornoInvestimentoPct: "0",
+  });
   const resultadoTemporal = useMemo((): {
     diagnostico: DiagnosticoTemporal | null;
     erro: string | null;
@@ -164,7 +164,13 @@ export function useFinanceState(initial: CompanyDocument | null = null, accountN
   function confirmarDados(novos: EmpresaDados) {
     // A primeira empresa informada substitui também o orçamento fictício do formulário.
     if (!base)
-      setPlanejamento((p) => ({ ...p, manual: { receita: novos.receita, custos: novos.custos } }));
+      setPlanejamento((p) => ({
+        ...p,
+        manual: {
+          receita: arredondarReaisInteiros(novos.receita),
+          custos: arredondarReaisInteiros(novos.custos),
+        },
+      }));
     setBase(novos);
     setDados(novos);
     setAlerta(null);

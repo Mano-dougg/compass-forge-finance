@@ -7,12 +7,12 @@ ATLAS.SAD: protótipo educacional de apoio à definição de metas anuais de rec
 | Página                 | Caminho              | Conteúdo                                                                                                                              |
 | ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Visão geral            | `/`                  | Patrimônio atual e objetivo, orçamento anual, síntese da trajetória, eficiência por R$ 100 de receita, investimento e gap estrutural. |
-| Planejar metas         | `/simulador`         | Objetivo, prazo e distribuição; alternativas A/B/C; simulação manual e escolha justificada do gestor.                                 |
+| Planejar metas         | `/simulador`         | Objetivo, prazo e distribuição; alternativas de orçamento; simulação manual e escolha justificada do gestor.                                 |
 | Trajetória patrimonial | `/patrimonio-futuro` | Gráfico e tabela anual da referência sem mudanças e do orçamento escolhido.                                                           |
 | Análise detalhada      | `/analise-detalhada` | Base recolhível, filtro setorial, mediana e quartis dos pares, gráficos por grupo e diagnóstico MQO.                                  |
 | Relatórios             | `/relatorios`        | Revisão e PDF do objetivo, alternativas, escolha, premissas e trajetória em imagem.                                                   |
 
-Comece com a empresa fictícia identificada ou use **Informar dados**. Informe patrimônio na data-base, receita e custos/despesas anuais e investimento para o benchmark. Em **Planejar metas**, confirme patrimônio desejado, ano-base, prazo e distribuição. Compare A (mantém custos), B (mantém receita) e C (mediana das proporções dos pares selecionados). Você pode manter o orçamento atual ou simular e escolher um orçamento próprio, mesmo que não atinja o alvo.
+Comece com a empresa fictícia identificada ou use **Informar dados**. Informe patrimônio na data-base, receita e custos/despesas anuais e investimento para o benchmark. Em **Planejar metas**, confirme patrimônio desejado, ano-base, prazo e distribuição. Compare **Manter os custos atuais**, **Manter a receita atual** e **Usar a proporção do mercado**, calculada pela mediana das proporções dos pares selecionados. Você pode manter o orçamento atual ou simular e escolher um orçamento próprio, mesmo que não atinja o alvo. No orçamento personalizado, ajuste receita e custos em reais inteiros pelos campos numéricos ou pelas barras deslizantes.
 
 O plano usa orçamento anual constante. Com `S = R − C`, a distribuição é `D = max(S, 0) × d`, truncada para centavos; a retenção é `G = S − D`, e `P(t) = P0 + t × G`. O resultado simplificado não é lucro líquido completo. Distribuição padrão: 0%. Prejuízos reduzem integralmente o patrimônio. Investimento não participa dessas equações, nem há aportes ou crescimento composto. O limite operacional deste protótipo é de 1 a 50 anos, não uma garantia de precisão nesse horizonte.
 
@@ -20,7 +20,7 @@ A referência sem mudanças fica disponível; opções inviáveis matematicament
 
 O estado compartilhado calcula as alternativas uma vez por mudança de entradas. A interface foi organizada por composição de componentes (resumo, editor, alternativas e elementos comuns), com inputs controlados, validação e feedback de rascunhos não aplicados. Os cálculos puros são compartilhados pelas telas e pelo relatório. A navegação da raiz mantém `codeSplitGroupings` de loader e componente. Os endereços antigos `/benchmarking`, `/#mercado` e `/#ordenacao-grupos` continuam levando à análise detalhada.
 
-Login é opcional. Visitantes mantêm dados durante a navegação; recarregar reinicia a sessão. Contas autenticadas salvam os dados, objetivo, orçamento manual, escolha e justificativa no servidor. Documentos antigos continuam legíveis e seus campos históricos são preservados. Os antigos cenários temporais não definem as metas do novo fluxo. Não há persistência em `localStorage` ou `sessionStorage`.
+O protótipo é aberto e os dados do planejamento permanecem em memória na aba durante a navegação. Recarregar ou fechar a página limpa os dados informados. O relatório pode ser exportado em PDF para uso posterior. Os antigos cenários temporais não definem as metas do novo fluxo.
 
 ## Benchmark padrão CVM 2026 (TTM)
 
@@ -36,7 +36,7 @@ Fluxo em 12 meses = DFP anual 2025 + ITR acumulado 01/01–30/06/2026
 Patrimônio = posição do ITR em 30/06/2026
 ```
 
-Não há multiplicação do semestre por dois. As três parcelas usam o mesmo CNPJ e escopo (consolidado ou individual), última versão de cada documento e acumulados desde janeiro. A coleta incluiu 286 registros consolidados e 88 individuais. Não mistura trimestre isolado com semestre acumulado nem preenche ausências com zero. O catálogo completo ainda limita comparações por diferenças de setor e porte: os grupos gerais ficaram com 371, 1 e 2 empresas; use o recorte setorial e interprete os grupos pequenos com cautela. Não são rankings de qualidade.
+Não há multiplicação do semestre por dois. As três parcelas usam o mesmo CNPJ e escopo (consolidado ou individual), última versão de cada documento e acumulados desde janeiro. A coleta incluiu 286 registros consolidados e 88 individuais. Não mistura trimestre isolado com semestre acumulado nem preenche ausências com zero. No catálogo geral, o K-Means com todos os registros formava grupos de 371, 1 e 2 empresas. Com a sinalização prévia, 59 empresas aparecem como casos atípicos e as 315 restantes formam grupos de 238, 29 e 48. O filtro é recalculado no recorte setorial. Os casos sinalizados continuam disponíveis nas estatísticas gerais e na regressão, e a mediana do orçamento de mercado continua usando todos os pares válidos. Os perfis descrevem semelhanças de porte e operação.
 
 ```sh
 # Universo padrão: catálogo integral (sem envio de dados a formulários):
@@ -49,9 +49,17 @@ python3 scripts/coletar-base-cvm.py --ano 2026 --ttm --universo pesquisa --cache
 
 O coletor usa apenas Python padrão e leitura de fontes públicas; não executa o envio a Google Forms existente no script de origem. `--universo b3` é o padrão do CLI; `--universo pesquisa` mantém o recorte original. O parser conserva as contas relevantes da versão mais recente sem armazenar todas as linhas dos demonstrativos em memória. O benchmark é escrito atomicamente apenas com cobertura suficiente, preservando um arquivo existente se a coleta falhar.
 
-A [amostra anterior de 29 empresas entre 35](public/base-cvm-2026.json) permanece intacta e auditável. O novo snapshot bruto tem aproximadamente 1,2 MB; a base compacta persistida pelo app fica abaixo de 100 KB, dentro do limite de 5 MB. Telas e PDF usam as mesmas funções puras para treinar os grupos, calcular estatísticas e ajustar MQO.
+A [amostra anterior de 29 empresas entre 35](public/base-cvm-2026.json) permanece intacta e auditável. O novo snapshot bruto tem aproximadamente 1,2 MB. Telas e PDF usam as mesmas funções puras para treinar os grupos, calcular estatísticas e ajustar MQO.
 
-Novas sessões usam a base ampla. Contas que preservavam exatamente o antigo padrão de 29 empresas são reconhecidas e migradas, mantendo os dados próprios e o setor; qualquer base customizada diferente é preservada. **Restaurar catálogo B3 2026** permite voltar explicitamente ao novo padrão. Sem conta, recarregar restaura a base padrão. O filtro setorial recalcula apenas as análises disponíveis: setores pequenos mantêm estatísticas e explicam agrupamento ou regressão indisponíveis. Não há atualização remota automática da CVM ou da listagem B3.
+A validação do agrupamento geral comparou de três a sete grupos nos 315 pares após a triagem. Três grupos tiveram a maior silhueta média (0,602) e a maior estabilidade mediana em 40 reinicializações e 50 subamostras de 80%. Os perfis menores apresentaram separação mais fraca. A conclusão se aplica ao recorte geral de junho de 2026.
+
+Para reproduzir a comparação, execute a partir da raiz do projeto com Node.js 24+ e uv:
+
+```sh
+uv run --no-project --python 3.12 --with scikit-learn==1.7.2 --with numpy==2.2.6 python scripts/validar-agrupamento.py
+```
+
+Novas sessões usam a base ampla. **Restaurar catálogo B3 2026** permite voltar à base padrão durante a sessão. Recarregar a página também restaura a base padrão. O filtro setorial recalcula apenas as análises disponíveis: setores pequenos mantêm estatísticas e explicam agrupamento ou regressão indisponíveis. Não há atualização remota automática da CVM ou da listagem B3.
 
 ### Base anual CVM 2024 (histórica)
 
@@ -126,8 +134,9 @@ Esse arquivo é um artefato opcional de pesquisa, separado do JSON de benchmarki
 
 - K-Means determinístico com três grupos, ordenação por empresa, sementes mais distantes e até 200 iterações. Treino e classificação usam patrimônio, receita, custos assinados e fluxo líquido de investimento, padronizados por Z-score. Médias e desvios da amostra de treino são reutilizados na classificação; variável constante produz coordenada zero. O custo entra negativo; investimento usa `fluxoInvestimentoOriginal` quando disponível, ou `−investimento` quando só há a magnitude de saída. A empresa diagnosticada não participa do treino.
 - Conservador, Expansionista e Gigante setorial são nomes descritivos atribuídos por porte médio de receita, seguindo a terminologia do trabalho. Não representam ranking de qualidade ou risco. Os centroides são reestimados para a amostra selecionada; não há reprodução dos membros, médias ou resultados publicados para as 28 empresas originais.
-- Benchmarks financeiros são médias exatas dos membros; dispersão usa desvio padrão populacional. Desvio padronizado com dispersão zero fica indisponível. P25 e mediana usam as proporções individuais de custos/receita do grupo, com quantil por interpolação linear na posição `(n−1)p`. A antiga meta de investimento baseada nas empresas de maior receita foi removida. As proporções por grupo são comparações descritivas; a opção C do plano usa a mediana de toda a seleção, não apenas do cluster. Não são geradas metas de investimento.
+- Benchmarks financeiros são médias exatas dos membros; dispersão usa desvio padrão populacional. Desvio padronizado com dispersão zero fica indisponível. P25 e mediana usam as proporções individuais de custos/receita do grupo, com quantil por interpolação linear na posição `(n−1)p`. A antiga meta de investimento baseada nas empresas de maior receita foi removida. As proporções por grupo são comparações descritivas; a alternativa de mercado do plano usa a mediana de toda a seleção, não apenas do cluster. Não são geradas metas de investimento.
 - Os tetos do simulador legado não limitam as novas alternativas de planejamento. Receita e custos são decisões distintas: Pearson não é uma inclinação causal. A antiga equação fictícia de patrimônio foi removida. A regressão MQO `PL = b0 + b1 receita + b2 custos assinados + b3 fluxo líquido de investimento` é reestimada ao mudar a amostra, usando QR com preditores centrados/padronizados. Requer pelo menos cinco empresas e posto completo. Base insuficiente, variável constante ou dependência linear deixam o gap indisponível, sem coeficientes artificiais. R², R² ajustado e erro residual são estimados na amostra atual; R² não é precisão fora da amostra ou garantia futura. Os parâmetros do PDF não são copiados.
+- Antes de treinar o K-Means, cada uma das quatro variáveis é avaliada pelos [limites externos do boxplot](https://itl.nist.gov/div898/handbook/prc/section1/prc16.htm), Q1 − 3 × IQR e Q3 + 3 × IQR. Um valor fora do intervalo em pelo menos uma dimensão sinaliza o registro. Dimensões com IQR zero ficam fora da triagem. O Z-score e os centroides são ajustados com os registros restantes. A regra identifica casos extremos no recorte, incluindo diferenças legítimas de porte e setor.
 - Amostras setoriais pequenas e clusters com apenas um membro são exploratórios: dispersão zero não prova estabilidade. Perfis e posição estrutural não constituem avaliação validada de risco de crédito nem previsão temporal validada.
 
 Telas e PDF de planejamento compartilham `planejamento-metas`; os diagnósticos usam os módulos puros de padronização, clusters e regressão. Na página **Relatórios**, use **Exportar plano em PDF** e escolha **Salvar como PDF**. A janela abre durante o clique; o gráfico é capturado em PNG e a impressão espera sua decodificação. Se a captura falhar, a janela explica como tentar novamente e mantém a tabela anual.
@@ -146,7 +155,7 @@ npm run lint
 npm run build
 ```
 
-Os testes TypeScript incluem os 16 casos documentais de metas, tratamento de perdas/distribuição, centavos e opções coincidentes, independência do investimento, assinatura das premissas, falhas isoladas de precisão, HTML seguro do relatório, setores pequenos e persistência retrocompatível. Os testes históricos continuam executando para detectar regressões nos módulos preservados. As verificações de navegador desta implementação estão registradas separadamente; esses testes não validam a realização econômica das metas.
+Os testes TypeScript incluem os 16 casos documentais de metas, tratamento de perdas/distribuição, centavos e opções coincidentes, independência do investimento, assinatura das premissas, falhas isoladas de precisão, HTML seguro do relatório, e setores pequenos. Os testes históricos continuam executando para detectar regressões nos módulos preservados. As verificações de navegador desta implementação estão registradas separadamente; esses testes não validam a realização econômica das metas.
 
 ## Requisitos iniciais (histórico)
 
@@ -220,50 +229,15 @@ npm i
 npm run dev
 ```
 
-## Contas por CNPJ e persistência
+## Uso na sessão e publicação
 
-As páginas `/login` e `/cadastro` usam CNPJ e senha (10–128 caracteres). O cadastro inclui razão social. A validação aceita CNPJ numérico e alfanumérico, com verificação dos dois dígitos conforme o [manual da Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/documentos-tecnicos/cnpj/manual-dv-cnpj.pdf). Validar os dígitos não consulta a situação cadastral nem verifica a titularidade da empresa.
+Os formulários de dados financeiros, a comparação de orçamentos, as simulações e a exportação em PDF estão disponíveis diretamente no navegador. O protótipo mantém as entradas informadas em memória na aba e reinicia a sessão ao recarregar a página. A exportação gera um arquivo que o gestor pode guardar fora do sistema.
 
-As páginas financeiras são públicas: visitantes podem informar os dados, comparar, simular e exportar relatórios sem conta. No modo visitante, os dados ficam somente em memória durante a sessão e não são enviados à API de salvamento. Entrar/cadastrar é opcional e habilita a recuperação e persistência no servidor. Navegar até o login/cadastro e voltar preserva o rascunho visitante. Uma conta sem documento salvo aproveita esse rascunho; uma conta com dados salvos carrega os dados da própria empresa. Sair limpa os dados da conta da tela e retorna ao modo visitante. Falha na infraestrutura de contas não bloqueia as ferramentas públicas. O servidor identifica a empresa pela sessão, nunca por um identificador enviado no documento financeiro. Os dados atuais, cenário, histórico, hipóteses, janela da média móvel e base/setor de benchmarking são salvos automaticamente após 700 ms sem alterações. O cabeçalho mostra o estado do salvamento; falhas mantêm o conteúdo em memória e permitem nova tentativa. O botão Sair aguarda o salvamento. Fechar/recarregar com alterações pendentes aciona o aviso nativo do navegador. Uma troca de conta em outra aba também bloqueia a gravação com a identidade anterior. Ao detectar alteração em outra aba, o servidor devolve conflito e exige recarregar em vez de sobrescrever silenciosamente.
-
-### Desenvolvimento
-
-`npm run dev` usa SQLite em `.data/atlas.sqlite`, criado automaticamente pela migração `migrations/0001_accounts.sql`. É armazenamento real no servidor e sobrevive a reiniciar o Vite. `.data/` é ignorado pelo Git. Use Node 24 ou versão com `node:sqlite`. O banco local é separado do banco publicado; contas de desenvolvimento não são copiadas automaticamente.
-
-### Produção no Cloudflare
-
-O build atual usa um Worker Cloudflare. Configure um banco [D1](https://developers.cloudflare.com/d1/get-started/) com binding **ATLAS_DB** e aplique as migrações. Sem esse binding, a API devolve 503 explicando que falta o banco, sem simular autenticação ou salvar dados no navegador.
-
-Para publicação própria, com acesso à conta Cloudflare:
-
-```sh
-npx wrangler login
-npx wrangler d1 create atlas-finance
-npm run build
-npm run db:configure -- <database_id_retornado_pelo_comando_create>
-npm run db:migrate:remote
-npx wrangler deploy --config .output/server/wrangler.json
-```
-
-Execute `db:configure` a cada novo build, pois Nitro regenera o arquivo de publicação. Os comandos de migração e publicação remotas só devem ser executados na conta/banco do ambiente correto. No Lovable, a integração de infraestrutura precisa disponibilizar o mesmo binding `ATLAS_DB` ao Worker e executar a migração; a interface do aplicativo, sozinha, não provisiona um banco na conta de hospedagem.
-
-Para testar o Worker e o D1 **locais**, após o build (o estado fica em `.wrangler/atlas`, separado de `.output`):
-
-```sh
-npm run db:configure -- --local
-npm run db:migrate:local
-npm run preview:accounts -- --port 4175
-```
-
-### Segurança e limites
-
-Senhas são derivadas com PBKDF2-SHA256, sal aleatório de 256 bits e 100.000 iterações ([limite atual da implementação Web Crypto do Cloudflare](https://github.com/cloudflare/workerd/issues/1346)). Sessões de sete dias usam token aleatório de 256 bits, cujo hash é guardado no banco, e cookie `HttpOnly`, `SameSite=Lax`, `Secure` em HTTPS. Sair revoga a sessão. A API limita tentativas por CNPJ e IP, verifica a origem das operações de escrita, valida os documentos e limita o tamanho da requisição. Em produção, use HTTPS e mantenha o banco com acesso restrito ao Worker. Recuperação de senha e comprovação de titularidade do CNPJ ainda não fazem parte deste fluxo.
-
-`npm test` inclui casos de cadastro, autenticação, CNPJ alfanumérico, isolamento entre empresas, conflitos de versão, sessão expirada/revogada e limite de tentativas.
+Para publicar o build em um Worker Cloudflare já configurado, execute `npm run build` e use `npx wrangler deploy --config .output/server/wrangler.json`.
 
 ## Organização do protótipo e especificação
 
-A síntese fica na principal; as análises detalhadas ficam separadas. Os gráficos mantêm as cores, fontes e superfícies das telas anteriores. O menu em telas pequenas rola horizontalmente para preservar espaço de leitura. Login e cadastro usam os formulários existentes; a conta é necessária somente para salvar e recuperar dados automaticamente.
+A síntese fica na principal; as análises detalhadas ficam separadas. Os gráficos mantêm as cores, fontes e superfícies das telas anteriores. O menu em telas pequenas rola horizontalmente para preservar espaço de leitura.
 
 A especificação está nos documentos locais [Word](docs/planejamento/especificacao-modelo-metas.docx) e [PDF](docs/planejamento/especificacao-modelo-metas.pdf), produzidos antes da implementação. Inclui fontes, funções analíticas, equações, alternativas, critérios, casos especiais e validações propostas. O [design do protótipo](docs/planejamento/design-prototipo-metas.md) registra a adaptação das telas. Esses documentos de planejamento não substituem a demonstração ou o trabalho acadêmico final, que será produzido separadamente.
 

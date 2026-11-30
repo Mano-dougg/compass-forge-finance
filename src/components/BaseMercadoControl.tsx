@@ -137,7 +137,7 @@ export function BaseMercadoControl({
             {base.empresas.length} de {completa?.empresas.length ?? base.empresas.length} empresas
             selecionadas.
           </strong>{" "}
-          A mediana da seleção inteira é usada na opção C do planejamento. Os gráficos por grupo são
+          A mediana da seleção inteira é usada na alternativa de mercado. Os gráficos por grupo são
           comparações descritivas separadas.
         </p>
       )}
@@ -173,8 +173,8 @@ export function BaseMercadoControl({
         sinal; sem ele, investimento é tratado como saída. Os nomes dos perfis descrevem o porte
         relativo e não uma ordem de qualidade. O catálogo é um snapshot do repositório, não uma
         consulta à listagem atual da B3. A amostra original de 35 empresas permanece disponível no
-        arquivo histórico. Bases importadas exigem conferência da origem. Sem conta, importações e
-        filtros ficam nesta sessão; com login, são salvos com os dados da empresa.
+        arquivo histórico. Bases importadas exigem conferência da origem. Importações e filtros
+        permanecem em memória durante a navegação nesta aba.
       </p>
       {erro && (
         <p className="mt-2 text-xs text-negative" role="alert">

@@ -9,6 +9,7 @@ export function ComparativosMercado({ incluirReceita = true }: { incluirReceita?
   const { dados: cenarioLegado, base, diagnostico, centroides, mercado } = useFinance();
   const dados = base ?? cenarioLegado;
   const comparacao = dadosRadar(dados, diagnostico.perfil, centroides);
+  const atipicos = mercado?.casosAtipicos?.length ?? 0;
   return (
     <div className="mt-4 space-y-5">
       {incluirReceita && <ComparacaoReceita />}
@@ -54,13 +55,19 @@ export function ComparativosMercado({ incluirReceita = true }: { incluirReceita?
             </h3>
             <p>
               {mercado
-                ? `Todas as ${mercado.empresas.length} empresas da seleção aparecem no gráfico. Dessas, ${diagnostico.empresasNoCluster} pertencem ao grupo ${diagnostico.perfil}, destacado em verde. As demais estão em cinza.`
+                ? `O verde destaca as ${diagnostico.empresasNoCluster} empresas do seu grupo. Os outros grupos aparecem em cinza.`
                 : "A estrela amarela é sua empresa; os demais pontos representam a amostra simulada."}
             </p>
+            {atipicos > 0 && (
+              <p>
+                Os losangos claros mostram os casos atípicos ({atipicos}). Essas empresas continuam
+                no benchmark geral e ficam fora do cálculo dos perfis.
+              </p>
+            )}
             <p className="text-muted">
-              As médias destes gráficos usam o grupo mais parecido com sua operação. A opção C de
-              planejamento usa a mediana de toda a seleção geral ou setorial, e não apenas deste
-              grupo.
+              As médias destes gráficos usam o grupo mais parecido com sua operação. A alternativa
+              de mercado do planejamento usa a mediana de toda a seleção geral ou setorial, e não
+              apenas deste grupo.
             </p>
             <p className="text-muted">
               Mais à direita, maior a parcela da receita que resta após os custos informados. Mais

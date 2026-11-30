@@ -12,7 +12,7 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { pontosAmostra, type BaseMercado } from "@/lib/market-clusters";
+import { PERFIL_ATIPICO, pontosAmostra, type BaseMercado } from "@/lib/market-clusters";
 import { leituraFinanceira } from "@/lib/leitura-financeira";
 import { dadosRadar } from "@/lib/benchmarking";
 import {
@@ -127,6 +127,7 @@ export function GraficoDispersao({
           setor: "Demonstração",
         }));
   const empresa = [pontoEmpresa(dados)];
+  const temGrupos = mercado?.centroides.length !== 0;
 
   return (
     <div className="h-[320px] w-full">
@@ -183,7 +184,11 @@ export function GraficoDispersao({
                   </p>
                   {ponto.perfil !== "Sua empresa" && (
                     <p className="mt-1">
-                      Grupo {ponto.perfil}
+                      {ponto.perfil === PERFIL_ATIPICO
+                        ? "Caso atípico"
+                        : temGrupos
+                          ? `Grupo ${ponto.perfil}`
+                          : "Sem grupo"}
                       {ponto.setor ? ` · ${ponto.setor}` : ""}
                     </p>
                   )}
@@ -206,21 +211,40 @@ export function GraficoDispersao({
           />
           <Scatter
             isAnimationActive={false}
-            name={mercado ? "Empresas de outros grupos" : "Outros grupos"}
-            data={nuvem.filter((p) => p.perfil !== diagnostico.perfil)}
+            name={
+              !temGrupos
+                ? "Empresas sem grupo"
+                : mercado
+                  ? "Empresas de outros grupos"
+                  : "Outros grupos"
+            }
+            data={nuvem.filter(
+              (p) => p.perfil !== diagnostico.perfil && p.perfil !== PERFIL_ATIPICO,
+            )}
             fill="var(--muted)"
             fillOpacity={0.8}
           />
-          <Scatter
-            isAnimationActive={false}
-            name={
-              mercado
-                ? `Empresas do seu grupo (${diagnostico.perfil})`
-                : `Seu grupo (${diagnostico.perfil})`
-            }
-            data={nuvem.filter((p) => p.perfil === diagnostico.perfil)}
-            fill="var(--positive)"
-          />
+          {temGrupos && (
+            <Scatter
+              isAnimationActive={false}
+              name={
+                mercado
+                  ? `Empresas do seu grupo (${diagnostico.perfil})`
+                  : `Seu grupo (${diagnostico.perfil})`
+              }
+              data={nuvem.filter((p) => p.perfil === diagnostico.perfil)}
+              fill="var(--positive)"
+            />
+          )}
+          {!!mercado?.casosAtipicos?.length && (
+            <Scatter
+              isAnimationActive={false}
+              name={PERFIL_ATIPICO}
+              data={nuvem.filter((p) => p.perfil === PERFIL_ATIPICO)}
+              fill="var(--foreground)"
+              shape="diamond"
+            />
+          )}
           <Scatter
             isAnimationActive={false}
             name="Sua empresa"

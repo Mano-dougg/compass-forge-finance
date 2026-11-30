@@ -21,10 +21,17 @@ test("benchmark padrão usa o catálogo integral: 374 emissores aptos de 491 no 
     referencia.universo.emissores,
   );
   assert.ok(b.periodo.includes("01/07/2025 a 30/06/2026"));
-  assert.equal(
-    b.centroides.reduce((s, c) => s + c.empresas!, 0),
-    374,
+  assert.deepEqual(
+    b.centroides.map((c) => c.empresas),
+    [238, 29, 48],
   );
+  assert.equal(b.casosAtipicos!.length, 59);
+  for (const empresa of [
+    "ITAU UNIBANCO HOLDING S.A.",
+    "BCO BRASIL S.A.",
+    "PETROLEO BRASILEIRO S.A. PETROBRAS",
+  ])
+    assert.ok(b.casosAtipicos!.includes(empresa));
   assert.ok(b.metodologia!.includes("sem extrapolação"));
   assert.ok(JSON.stringify(b).length < 5_000_000, "base persistida cabe no limite de 5 MB");
   assert.ok(ajustarRegressaoPatrimonio(b.empresas).disponivel);

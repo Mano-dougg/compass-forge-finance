@@ -12,8 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnaliseDetalhadaRouteImport } from './routes/analise-detalhada'
 import { Route as BenchmarkingRouteImport } from './routes/benchmarking'
-import { Route as CadastroRouteImport } from './routes/cadastro'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as PatrimonioFuturoRouteImport } from './routes/patrimonio-futuro'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as SimuladorRouteImport } from './routes/simulador'
@@ -31,16 +29,6 @@ const AnaliseDetalhadaRoute = AnaliseDetalhadaRouteImport.update({
 const BenchmarkingRoute = BenchmarkingRouteImport.update({
   id: '/benchmarking',
   path: '/benchmarking',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CadastroRoute = CadastroRouteImport.update({
-  id: '/cadastro',
-  path: '/cadastro',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatrimonioFuturoRoute = PatrimonioFuturoRouteImport.update({
@@ -63,8 +51,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analise-detalhada': typeof AnaliseDetalhadaRoute
   '/benchmarking': typeof BenchmarkingRoute
-  '/cadastro': typeof CadastroRoute
-  '/login': typeof LoginRoute
   '/patrimonio-futuro': typeof PatrimonioFuturoRoute
   '/relatorios': typeof RelatoriosRoute
   '/simulador': typeof SimuladorRoute
@@ -73,8 +59,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analise-detalhada': typeof AnaliseDetalhadaRoute
   '/benchmarking': typeof BenchmarkingRoute
-  '/cadastro': typeof CadastroRoute
-  '/login': typeof LoginRoute
   '/patrimonio-futuro': typeof PatrimonioFuturoRoute
   '/relatorios': typeof RelatoriosRoute
   '/simulador': typeof SimuladorRoute
@@ -84,8 +68,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/analise-detalhada': typeof AnaliseDetalhadaRoute
   '/benchmarking': typeof BenchmarkingRoute
-  '/cadastro': typeof CadastroRoute
-  '/login': typeof LoginRoute
   '/patrimonio-futuro': typeof PatrimonioFuturoRoute
   '/relatorios': typeof RelatoriosRoute
   '/simulador': typeof SimuladorRoute
@@ -96,8 +78,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analise-detalhada'
     | '/benchmarking'
-    | '/cadastro'
-    | '/login'
     | '/patrimonio-futuro'
     | '/relatorios'
     | '/simulador'
@@ -106,8 +86,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analise-detalhada'
     | '/benchmarking'
-    | '/cadastro'
-    | '/login'
     | '/patrimonio-futuro'
     | '/relatorios'
     | '/simulador'
@@ -116,8 +94,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analise-detalhada'
     | '/benchmarking'
-    | '/cadastro'
-    | '/login'
     | '/patrimonio-futuro'
     | '/relatorios'
     | '/simulador'
@@ -127,8 +103,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnaliseDetalhadaRoute: typeof AnaliseDetalhadaRoute
   BenchmarkingRoute: typeof BenchmarkingRoute
-  CadastroRoute: typeof CadastroRoute
-  LoginRoute: typeof LoginRoute
   PatrimonioFuturoRoute: typeof PatrimonioFuturoRoute
   RelatoriosRoute: typeof RelatoriosRoute
   SimuladorRoute: typeof SimuladorRoute
@@ -155,20 +129,6 @@ declare module '@tanstack/react-router' {
       path: '/benchmarking'
       fullPath: '/benchmarking'
       preLoaderRoute: typeof BenchmarkingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cadastro': {
-      id: '/cadastro'
-      path: '/cadastro'
-      fullPath: '/cadastro'
-      preLoaderRoute: typeof CadastroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patrimonio-futuro': {
@@ -199,8 +159,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnaliseDetalhadaRoute: AnaliseDetalhadaRoute,
   BenchmarkingRoute: BenchmarkingRoute,
-  CadastroRoute: CadastroRoute,
-  LoginRoute: LoginRoute,
   PatrimonioFuturoRoute: PatrimonioFuturoRoute,
   RelatoriosRoute: RelatoriosRoute,
   SimuladorRoute: SimuladorRoute,

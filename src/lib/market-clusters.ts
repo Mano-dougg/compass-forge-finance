@@ -2,6 +2,7 @@ import {
   ajustarPadronizacao,
   compararDistancias,
   padronizar,
+  vetorContabil,
 } from "./financial-standardization.ts";
 import {
   TETOS,
@@ -25,11 +26,59 @@ export type BaseMercado = {
   periodo: string;
   empresas: EmpresaMercado[];
   centroides: Centroide[];
-  erroClusters?: string;
+  casosAtipicos?: string[];
+  erroClusters?: string | undefined;
 };
 
 type Vetor = number[];
 const campos = ["receita", "custos", "patrimonio", "investimento"] as const;
+export const PERFIL_ATIPICO = "Casos atípicos";
+
+/** Interpolação linear na posição (n−1)p. */
+function quantil(ordenados: number[], p: number) {
+  const h = (ordenados.length - 1) * p;
+  const i = Math.floor(h);
+  return ordenados[i]! + (h - i) * (ordenados[Math.ceil(h)]! - ordenados[i]!);
+}
+
+function identificarCasosAtipicos(empresas: EmpresaMercado[]) {
+  if (!empresas.length) return [];
+  const vetores = empresas.map(vetorContabil);
+  const limites = vetores[0]!.map((_, j) => {
+    const valores = vetores.map((v) => v[j]!).sort((a, b) => a - b);
+    const q1 = quantil(valores, 0.25);
+    const q3 = quantil(valores, 0.75);
+    const iqr = q3 - q1;
+    // Uma variável com metade central constante não fornece uma escala interquartil.
+    return iqr > 0 ? { min: q1 - 3 * iqr, max: q3 + 3 * iqr } : null;
+  });
+  return empresas
+    .filter((_, i) =>
+      vetores[i]!.some((valor, j) => {
+        const limite = limites[j];
+        return (
+          limite !== null && limite !== undefined && (valor < limite.min || valor > limite.max)
+        );
+      }),
+    )
+    .map((e) => e.empresa);
+}
+
+function agruparMercado(empresas: EmpresaMercado[]) {
+  const casosAtipicos = identificarCasosAtipicos(empresas);
+  const atipicos = new Set(casosAtipicos);
+  const pares = empresas.filter((e) => !atipicos.has(e.empresa));
+  try {
+    return { casosAtipicos, centroides: treinarClusters(pares), erroClusters: undefined };
+  } catch (erro) {
+    if (!casosAtipicos.length) throw erro;
+    return {
+      casosAtipicos,
+      centroides: [],
+      erroClusters: erro instanceof Error ? erro.message : "Não foi possível formar os grupos.",
+    };
+  }
+}
 
 const distancia = (a: Vetor, b: Vetor) => a.reduce((s, v, i) => s + (v - b[i]!) ** 2, 0);
 function media(vetores: Vetor[]): Vetor {
@@ -50,6 +99,8 @@ function estatistica(empresas: EmpresaMercado[], desvio = false): EmpresaDados {
 
 /** Lloyd determinístico com sementes mais distantes; não usa a empresa diagnosticada no treino. */
 export function treinarClusters(empresas: EmpresaMercado[]): Centroide[] {
+  if (empresas.length < 3)
+    throw new Error("A base precisa de pelo menos três perfis financeiros distintos.");
   const ordenadas = [...empresas].sort((a, b) => a.empresa.localeCompare(b.empresa));
   const tetoReceita = Math.max(TETOS.receita, ...ordenadas.map((e) => e.receita));
   const padronizacao = ajustarPadronizacao(ordenadas);
@@ -97,15 +148,6 @@ export function treinarClusters(empresas: EmpresaMercado[]): Centroide[] {
       const medias = estatistica(g);
       const ind = indicadores(medias);
       const proporcoes = g.map((e) => e.custos / e.receita).sort((a, b) => a - b);
-      // Quantil com interpolação linear, posição (n−1)p (convenção tipo 7).
-      const quantil = (p: number) => {
-        const h = (proporcoes.length - 1) * p;
-        const i = Math.floor(h);
-        return (
-          proporcoes[i]! +
-          (h - i) * (proporcoes[Math.min(i + 1, proporcoes.length - 1)]! - proporcoes[i]!)
-        );
-      };
       return {
         tetoReceita,
         perfil,
@@ -124,7 +166,7 @@ export function treinarClusters(empresas: EmpresaMercado[]): Centroide[] {
         },
         desvios: estatistica(g, true),
         empresas: g.length,
-        distribuicaoCustos: { p25: quantil(0.25), mediana: quantil(0.5) },
+        distribuicaoCustos: { p25: quantil(proporcoes, 0.25), mediana: quantil(proporcoes, 0.5) },
       };
     });
 }
@@ -206,7 +248,7 @@ export function importarBaseMercado(texto: string): BaseMercado {
     setor: (b["setor"] as string).trim(),
     periodo: (b["periodo"] as string).trim(),
     empresas,
-    centroides: treinarClusters(empresas),
+    ...agruparMercado(empresas),
   };
 }
 
@@ -221,25 +263,14 @@ export function selecionarSetor(base: BaseMercado, setor: string): BaseMercado {
   if (!setor) return base;
   const empresas = base.empresas.filter((e) => e.setor === setor);
   try {
-    const centroides = empresas.length >= 3 ? treinarClusters(empresas) : [];
-    return {
-      ...base,
-      setor,
-      empresas,
-      centroides,
-      ...(centroides.length
-        ? {}
-        : {
-            erroClusters:
-              "São necessários três perfis distintos para formar os grupos. As estatísticas dos pares continuam disponíveis.",
-          }),
-    };
+    return { ...base, setor, empresas, ...agruparMercado(empresas) };
   } catch (e) {
     return {
       ...base,
       setor,
       empresas,
       centroides: [],
+      casosAtipicos: [],
       erroClusters:
         e instanceof Error ? e.message : "Não foi possível formar os grupos deste recorte.",
     };
@@ -254,12 +285,17 @@ export function limitesMercado(base?: BaseMercado | null): EmpresaDados {
 
 /** One plotted point per company in the selected sample, using the training classifier. */
 export function pontosAmostra(base: BaseMercado) {
+  const atipicos = new Set(base.casosAtipicos);
   return base.empresas.map((empresa) => {
     const ind = indicadores(empresa);
     return {
       empresa: empresa.empresa,
       setor: empresa.setor ?? base.setor,
-      perfil: diagnosticar(empresa, base.centroides).perfil,
+      perfil: atipicos.has(empresa.empresa)
+        ? PERFIL_ATIPICO
+        : base.centroides.length
+          ? diagnosticar(empresa, base.centroides).perfil
+          : "Sem grupo",
       margem: ind.margem * 100,
       alavancagem: ind.alavancagem,
     };

@@ -51,15 +51,12 @@ export function CompararMetas() {
                   key={id}
                   className={`flex min-w-0 flex-col rounded-xl border bg-surface p-5 sm:p-6 ${selecionada ? "border-primary" : "border-border"}`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-sm text-muted">Opção {id}</span>
-                    {selecionada && (
-                      <span className="flex items-center gap-1 text-xs text-primary">
-                        <Check size={16} aria-hidden="true" /> Sua escolha
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-3 text-lg font-semibold">{nomeOrcamento(id)}</h3>
+                  <h3 className="text-lg font-semibold">{nomeOrcamento(id)}</h3>
+                  {selecionada && (
+                    <span className="mt-2 flex items-center gap-1 text-xs text-primary">
+                      <Check size={16} aria-hidden="true" /> Sua escolha
+                    </span>
+                  )}
                   <p className="mt-2 text-xs text-muted">
                     {a.origens.includes("C")
                       ? `Referência: mediana de custos/receita dos ${resultado.resumo.validos} pares selecionados (${pct(resultado.resumo.mediana!)}).`
@@ -97,7 +94,7 @@ export function CompararMetas() {
             })}
             {Object.entries(resultado.indisponiveis).map(([id, motivo]) => (
               <article key={id} className="rounded-xl border border-dashed border-border p-6">
-                <p className="text-xs text-muted">Opção {id} · indisponível</p>
+                <p className="text-xs text-muted">Indisponível</p>
                 <h3 className="mt-3 text-lg font-semibold">{nomeOrcamento(id)}</h3>
                 <p className="mt-3 text-sm text-muted">{motivo}</p>
               </article>

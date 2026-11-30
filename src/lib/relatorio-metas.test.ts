@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { montarRelatorioMetas, type RelatorioMetasEntrada } from "./relatorio-metas.ts";
-import { companyDocumentSchema } from "./company-document.ts";
 import { selecionarSetor, importarBaseMercado } from "./market-clusters.ts";
 import { resumirPares } from "./planejamento-metas.ts";
 import { readFileSync } from "node:fs";
@@ -33,7 +32,7 @@ test("relatório recalcula os mesmos centavos das telas e escapa os textos infor
   assert.match(html, /230\.000,01/);
   assert.match(html, /2027/);
   assert.match(html, /72%/);
-  assert.match(html, /Opção C \(escolhido\)/);
+  assert.match(html, /Usar a proporção do mercado \(escolhido\)/);
   assert.ok(!html.includes('<script>alert("x")</script>'));
   assert.match(html, /Empresa &lt;teste&gt;/);
   assert.match(html, /&lt;script&gt;/);
@@ -45,7 +44,7 @@ test("relatório recalcula os mesmos centavos das telas e escapa os textos infor
     escolha: null,
   });
   assert.match(comManualInvalido, /Orçamento personalizado indisponível/);
-  assert.match(comManualInvalido, /Opção A/);
+  assert.match(comManualInvalido, /Manter os custos atuais/);
   const semReferencia = montarRelatorioMetas({
     ...args,
     base: { patrimonio: 0, receita: 2e12, custos: 0, investimento: 0 },
@@ -54,7 +53,7 @@ test("relatório recalcula os mesmos centavos das telas e escapa os textos infor
     escolha: "manual",
   });
   assert.match(semReferencia, /Referência sem mudanças indisponível/);
-  assert.match(semReferencia, /Orçamento manual confirmado/);
+  assert.match(semReferencia, /Escolha confirmada: Orçamento personalizado/);
   assert.match(semReferencia, /1\.000\.000,00/);
 });
 
@@ -74,37 +73,4 @@ test("setor com menos de três empresas mantém os pares sem inventar centróide
   assert.equal(resumirPares(pequena.empresas).validos, 2);
   assert.equal(selecionarSetor(base, ""), base);
   assert.equal(selecionarSetor(base, "Inexistente").empresas.length, 0);
-});
-
-test("documento antigo permanece legível e novo plano sobrevive ao ciclo de serialização", () => {
-  const doc = {
-    version: 1,
-    base: null,
-    dados: { receita: 100, custos: 50, patrimonio: -10, investimento: 0 },
-    nome: "Empresa",
-    janela: 3,
-    linhas: [],
-    hipoteses: { impostoPct: "0", retencaoPct: "100", retornoInvestimentoPct: "0" },
-    mercadoCompleto: null,
-    setor: "",
-    demonstracao: false,
-  };
-  assert.ok(companyDocumentSchema.safeParse(doc).success);
-  const planejamento = {
-    objetivo: { patrimonioAlvo: 200, anos: 10, distribuicaoPct: 12.5, anoBase: 2026 },
-    manual: { receita: 200, custos: 100 },
-    escolha: "manual",
-    assinatura: "[dados]",
-    justificativa: "Manter capacidade",
-  };
-  const restaurado = companyDocumentSchema.parse(
-    JSON.parse(JSON.stringify({ ...doc, planejamento })),
-  );
-  assert.deepEqual(restaurado.planejamento, planejamento);
-  assert.ok(
-    !companyDocumentSchema.safeParse({
-      ...doc,
-      planejamento: { ...planejamento, objetivo: { ...planejamento.objetivo, anos: 0 } },
-    }).success,
-  );
 });

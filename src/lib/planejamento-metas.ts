@@ -10,6 +10,9 @@ export type ObjetivoMetas = {
 };
 export type BaseMetas = { patrimonio: number; receita: number; custos: number };
 export type ParMetas = { receita: number; custos: number };
+export const TETO_REAIS_INTEIROS = Math.floor(Number.MAX_SAFE_INTEGER / 100);
+export const arredondarReaisInteiros = (valor: number) =>
+  Math.min(TETO_REAIS_INTEIROS, Math.round(valor));
 export const formatarReais = (valor: number) =>
   new Intl.NumberFormat("pt-BR", {
     style: "currency",

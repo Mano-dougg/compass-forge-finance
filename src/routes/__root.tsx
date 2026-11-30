@@ -9,7 +9,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { AccountProvider } from "@/contexts/account-context";
+import { FinanceProvider } from "@/contexts/FinanceProvider";
+import { FinanceShell } from "@/components/FinanceShell";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -127,9 +128,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AccountProvider>
-        <Outlet />
-      </AccountProvider>
+      <FinanceProvider>
+        <FinanceShell>
+          <Outlet />
+        </FinanceShell>
+      </FinanceProvider>
     </QueryClientProvider>
   );
 }
